@@ -1,19 +1,35 @@
-name: APK Android depuis le ZIP
-on: [workflow_dispatch, push]
+name: Build Blacky VPN
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
 jobs:
   build:
     runs-on: ubuntu-latest
-    env:
-      API_URL: ${{ vars.API_URL }}
     steps:
       - uses: actions/checkout@v4
-      - run: unzip -q blacky-vpn.zip
+      - name: Décompresser le projet
+        run: |
+          set -e
+          if [ -f BlackyVPN.zip ]; then
+            rm -rf project && mkdir project
+            unzip -q BlackyVPN.zip -d project
+            echo "PROJECT_DIR=project/BlackyVPN" >> $GITHUB_ENV
+          else
+            echo "PROJECT_DIR=." >> $GITHUB_ENV
+          fi
       - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: 17 }
-      - run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: android-actions/setup-android@v3
       - uses: gradle/actions/setup-gradle@v4
-        with: { gradle-version: "8.9" }
-      - run: gradle assembleDebug --no-daemon
-        working-directory: blacky-vpn/android
+        with:
+          gradle-version: 8.7
+      - name: Compiler l'APK
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: gradle assembleDebug --no-daemon
       - uses: actions/upload-artifact@v4
-        with: { name: BlackyVPN-apk, path: blacky-vpn/android/app/build/outputs/apk/debug/app-debug.apk }
+        with:
+          name: BlackyVPN-apk
+          path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/*.apk

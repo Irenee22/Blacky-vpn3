@@ -1,23 +1,19 @@
-name: Tests API depuis le ZIP
-on: [push, workflow_dispatch]
+name: APK Android depuis le ZIP
+on: [workflow_dispatch, push]
 jobs:
-  test:
+  build:
     runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: postgres:16
-        env: { POSTGRES_USER: blacky, POSTGRES_PASSWORD: blacky, POSTGRES_DB: blacky }
-        ports: ["5432:5432"]
-        options: --health-cmd "pg_isready -U blacky" --health-interval 5s --health-retries 10
     env:
-      DATABASE_URL: postgres://blacky:blacky@localhost:5432/blacky
+      API_URL: ${{ vars.API_URL }}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22 }
       - run: unzip -q blacky-vpn.zip
-      - run: npm install
-        working-directory: blacky-vpn/api
-      - run: npm test
-        working-directory: blacky-vpn/api
-        
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "8.9" }
+      - run: gradle assembleDebug --no-daemon
+        working-directory: blacky-vpn/android
+      - uses: actions/upload-artifact@v4
+        with: { name: BlackyVPN-apk, path: blacky-vpn/android/app/build/outputs/apk/debug/app-debug.apk }

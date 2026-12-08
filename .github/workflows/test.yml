@@ -31,7 +31,7 @@ jobs:
           gradle-version: 8.7
       - name: Compiler l'APK
         working-directory: ${{ env.PROJECT_DIR }}
-        run: gradle assembleDebug --no-daemon
+        run: gradle assembleDebug --no-daemon -Pvc=${{ github.run_number }}
       - name: Renommer l'APK
         run: cp ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/app-debug.apk BlackyVPN.apk
       - name: Publier l'APK en Release (téléchargement direct)
@@ -39,5 +39,5 @@ jobs:
         with:
           tag_name: build-${{ github.run_number }}
           name: Blacky VPN build ${{ github.run_number }}
+          body: Nouvelle version de Blacky VPN. Ouvrez Réglages puis Mettre à jour.
           files: BlackyVPN.apk
-          

@@ -29,6 +29,25 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.7
+      - name: Préparer tun2socks (moteur VPN)
+        run: |
+          set -e
+          JNI="$GITHUB_WORKSPACE/${{ env.PROJECT_DIR }}/app/src/main/jniLibs"
+          mkdir -p "$JNI/arm64-v8a" "$JNI/armeabi-v7a"
+          if curl -fsSL -o hev.aar https://github.com/heiher/hev-socks5-tunnel/releases/latest/download/hev-socks5-tunnel.aar && unzip -tq hev.aar > /dev/null 2>&1; then
+            echo "AAR officiel téléchargé"
+            rm -rf aar && mkdir aar && unzip -q hev.aar 'jni/*' -d aar
+            for abi in arm64-v8a armeabi-v7a; do cp aar/jni/$abi/libhev-socks5-tunnel.so "$JNI/$abi/"; done
+          else
+            echo "AAR indisponible : compilation depuis les sources"
+            rm -rf t2s && mkdir t2s && cd t2s
+            git clone --recursive --depth 1 --shallow-submodules https://github.com/heiher/hev-socks5-tunnel jni
+            sed -i 's|-DPKGNAME=[^ ]*|-DPKGNAME=hev/htproxy|; s|-DCLSNAME=[^ ]*|-DCLSNAME=TProxyService|' jni/Application.mk
+            grep -q PKGNAME jni/Application.mk || echo 'APP_CFLAGS += -DPKGNAME=hev/htproxy -DCLSNAME=TProxyService' >> jni/Application.mk
+            "$ANDROID_NDK_HOME/ndk-build" APP_ABI="arm64-v8a armeabi-v7a" -j4
+            for abi in arm64-v8a armeabi-v7a; do cp libs/$abi/libhev-socks5-tunnel.so "$JNI/$abi/"; done
+          fi
+          ls -l "$JNI"/*
       - name: Compiler l'APK
         working-directory: ${{ env.PROJECT_DIR }}
         run: gradle assembleDebug --no-daemon -Pvc=${{ github.run_number }}
@@ -41,3 +60,4 @@ jobs:
           name: Blacky VPN build ${{ github.run_number }}
           body: Nouvelle version de Blacky VPN. Ouvrez Réglages puis Mettre à jour.
           files: BlackyVPN.apk
+          

@@ -3,6 +3,8 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -30,7 +32,12 @@ jobs:
       - name: Compiler l'APK
         working-directory: ${{ env.PROJECT_DIR }}
         run: gradle assembleDebug --no-daemon
-      - uses: actions/upload-artifact@v4
+      - name: Renommer l'APK
+        run: cp ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/app-debug.apk BlackyVPN.apk
+      - name: Publier l'APK en Release (téléchargement direct)
+        uses: softprops/action-gh-release@v2
         with:
-          name: BlackyVPN-apk
-          path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/*.apk
+          tag_name: build-${{ github.run_number }}
+          name: Blacky VPN build ${{ github.run_number }}
+          files: BlackyVPN.apk
+          

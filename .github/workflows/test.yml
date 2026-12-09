@@ -15,8 +15,10 @@ jobs:
           set -e
           if [ -f BlackyVPN.zip ]; then
             rm -rf project && mkdir project
-            unzip -q BlackyVPN.zip -d project
-            echo "PROJECT_DIR=project/BlackyVPN" >> $GITHUB_ENV
+            unzip -q BlackyVPN.zip -d project || tar -xf BlackyVPN.zip -C project
+            S=$(find project -name settings.gradle.kts | awk '{print length, $0}' | sort -n | head -1 | cut -d' ' -f2-)
+            [ -n "$S" ] || { echo "settings.gradle.kts introuvable dans BlackyVPN.zip"; exit 1; }
+            echo "PROJECT_DIR=$(dirname "$S")" >> $GITHUB_ENV
           else
             echo "PROJECT_DIR=." >> $GITHUB_ENV
           fi
@@ -60,4 +62,3 @@ jobs:
           name: Blacky VPN build ${{ github.run_number }}
           body: Nouvelle version de Blacky VPN. Ouvrez Réglages puis Mettre à jour.
           files: BlackyVPN.apk
-          
